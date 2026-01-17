@@ -1,0 +1,616 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta property="og:title" content="Pick Your Favorite">
+    <meta property="og:description" content="Vote for your favorites across different categories!">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="https://cdn.simulationtheory.ai/gasset/?asset=img&prompt=star trophy icon&w=32&h=32&transparent=true&style=pixel_art">
+    <title>Pick Your Favorite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="/chat/cdn/animate.min.css" rel="stylesheet">
+    <link href="/chat/cdn/all.min.css" rel="stylesheet">
+    <script src="/chat/cdn/all.min.js"></script>
+    <style>
+        @font-face {
+            font-family: 'Font Awesome 6 Free';
+            src: url('/chat/webfonts/fa-solid-900.woff2') format('woff2');
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .voted-card {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .selected-choice {
+            border: 4px solid #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-10">
+            <h1 class="text-5xl font-bold text-white mb-3 animate__animated animate__fadeInDown">
+                <i class="fas fa-star text-yellow-400 mr-3"></i>
+                Pick Your Favorite
+            </h1>
+            <p id="subtitle" class="text-xl text-purple-200">Choose your favorite from each category!</p>
+        </header>
+
+        <div id="stats" class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-8 text-center flex justify-center gap-8">
+            <span class="text-white font-semibold">
+                <i class="fas fa-chart-bar mr-2"></i>
+                Progress: <span id="progressCount" class="text-yellow-400">0</span> / <span id="totalCategories" class="text-yellow-400">6</span>
+            </span>
+            <button id="resultsBtn" class="hidden bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-2 rounded-full font-semibold hover:shadow-lg transition-all">
+                <i class="fas fa-trophy mr-2"></i>View Results
+            </button>
+        </div>
+
+        <div id="categories" class="flex flex-wrap justify-center gap-3 mb-8"></div>
+
+        <div id="votingSection">
+            <div id="options" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"></div>
+        </div>
+
+        <div id="resultsPage" class="hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8">
+                <h2 class="text-3xl font-bold text-white mb-6 text-center">
+                    <i class="fas fa-trophy text-yellow-400 mr-3"></i>Your Favorites
+                </h2>
+                <div id="allResults" class="space-y-6"></div>
+                <div class="text-center mt-8">
+                    <button id="backToVoting" class="bg-white/20 text-white px-8 py-3 rounded-full font-semibold hover:bg-white/30 transition-all">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Voting
+                    </button>
+                    <button id="resetAll" class="bg-gradient-to-r from-red-500 to-pink-600 text-white px-8 py-3 rounded-full font-semibold hover:shadow-lg transition-all ml-4">
+                        <i class="fas fa-redo mr-2"></i>Start Over
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const data = {
+            fruits: {
+                icon: 'fa-apple-whole',
+                items: [
+                    { name: 'Apple', desc: 'Crispy and sweet', img: 'red apple fruit on white background' },
+                    { name: 'Banana', desc: 'Rich in potassium', img: 'yellow banana fruit on white background' },
+                    { name: 'Strawberry', desc: 'Sweet and juicy', img: 'red strawberry fruit on white background' },
+                    { name: 'Orange', desc: 'Citrus delight', img: 'orange citrus fruit on white background' }
+                ],
+                voted: null
+            },
+            cars: {
+                icon: 'fa-car',
+                items: [
+                    { name: 'Ferrari', desc: 'Italian supercar', img: 'red ferrari sports car' },
+                    { name: 'Tesla', desc: 'Electric future', img: 'white tesla model s electric car' },
+                    { name: 'Porsche', desc: 'German engineering', img: 'silver porsche 911 sports car' },
+                    { name: 'Lamborghini', desc: 'Exotic beauty', img: 'yellow lamborghini aventador supercar' }
+                ],
+                voted: null
+            },
+            musicians: {
+                icon: 'fa-music',
+                items: [
+                    { name: 'Taylor Swift', desc: 'Pop sensation', img: 'female pop singer with microphone on stage' },
+                    { name: 'Ed Sheeran', desc: 'Acoustic master', img: 'male singer with guitar performing' },
+                    { name: 'Beyoncé', desc: 'Queen of pop', img: 'female r&b singer performing on stage' },
+                    { name: 'Drake', desc: 'Hip-hop king', img: 'male rapper performing on stage' }
+                ],
+                voted: null
+            },
+            soccer: {
+                icon: 'fa-futbol',
+                items: [
+                    { name: 'Messi', desc: 'Argentine legend', img: 'soccer player in blue and white jersey' },
+                    { name: 'Ronaldo', desc: 'Portuguese star', img: 'soccer player in red jersey celebrating' },
+                    { name: 'Mbappé', desc: 'French speedster', img: 'young soccer player running with ball' },
+                    { name: 'Haaland', desc: 'Goal machine', img: 'tall soccer player celebrating goal' }
+                ],
+                voted: null
+            },
+            movies: {
+                icon: 'fa-film',
+                items: [
+                    { name: 'The Godfather', desc: 'Crime masterpiece', img: 'dark movie poster with man in suit' },
+                    { name: 'Inception', desc: 'Mind-bending thriller', img: 'surreal cityscape folding movie scene' },
+                    { name: 'Avatar', desc: 'Sci-fi epic', img: 'blue alien in jungle movie scene' },
+                    { name: 'Titanic', desc: 'Romantic classic', img: 'cruise ship on ocean movie scene' }
+                ],
+                voted: null
+            },
+            animals: {
+                icon: 'fa-paw',
+                items: [
+                    { name: 'Dog', desc: 'Loyal companion', img: 'cute golden retriever dog smiling' },
+                    { name: 'Cat', desc: 'Independent friend', img: 'fluffy orange tabby cat' },
+                    { name: 'Dolphin', desc: 'Ocean genius', img: 'dolphin jumping out of water' },
+                    { name: 'Elephant', desc: 'Gentle giant', img: 'african elephant in savanna' }
+                ],
+                voted: null
+            }
+        };
+
+        const categoryOrder = ['fruits', 'cars', 'musicians', 'soccer', 'movies', 'animals'];
+        let currentCategory = 'fruits';
+        let showingResults = false;
+
+        function getImageUrl(prompt) {
+            return `https://cdn.simulationtheory.ai/gasset/?asset=img&prompt=${encodeURIComponent(prompt)}&w=400&h=300&style=realistic`;
+        }
+
+        function getVotedCount() {
+            return Object.values(data).filter(cat => cat.voted !== null).length;
+        }
+
+        function updateProgress() {
+            const voted = getVotedCount();
+            document.getElementById('progressCount').textContent = voted;
+            document.getElementById('totalCategories').textContent = categoryOrder.length;
+            
+            if (voted === categoryOrder.length) {
+                document.getElementById('resultsBtn').classList.remove('hidden');
+            }
+        }
+
+        function getNextUnvotedCategory() {
+            const currentIndex = categoryOrder.indexOf(currentCategory);
+            for (let i = 1; i <= categoryOrder.length; i++) {
+                const nextIndex = (currentIndex + i) % categoryOrder.length;
+                const nextCat = categoryOrder[nextIndex];
+                if (data[nextCat].voted === null) {
+                    return nextCat;
+                }
+            }
+            return null;
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories');
+            container.innerHTML = '';
+            
+            categoryOrder.forEach(cat => {
+                const btn = document.createElement('button');
+                const isActive = cat === currentCategory;
+                const hasVoted = data[cat].voted !== null;
+                
+                let classes = 'px-6 py-3 rounded-full font-semibold transition-all duration-300 flex items-center gap-2 ';
+                if (isActive && !showingResults) {
+                    classes += 'bg-white text-purple-900 shadow-lg scale-105';
+                } else if (hasVoted) {
+                    classes += 'bg-green-500/30 text-green-300 border-2 border-green-400';
+                } else {
+                    classes += 'bg-white/20 text-white hover:bg-white/30';
+                }
+                
+                btn.className = classes;
+                btn.innerHTML = `
+                    <i class="fas ${data[cat].icon}"></i>
+                    ${cat.charAt(0).toUpperCase() + cat.slice(1)}
+                    ${hasVoted ? '<i class="fas fa-check-circle text-green-400"></i>' : ''}
+                `;
+                btn.onclick = () => {
+                    if (showingResults) {
+                        showingResults = false;
+                        document.getElementById('resultsPage').classList.add('hidden');
+                        document.getElementById('votingSection').classList.remove('hidden');
+                    }
+                    currentCategory = cat;
+                    renderCategories();
+                    renderOptions();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderOptions() {
+            const container = document.getElementById('options');
+            container.innerHTML = '';
+            
+            const category = data[currentCategory];
+            const hasVoted = category.voted !== null;
+            
+            if (hasVoted) {
+                document.getElementById('subtitle').textContent = `You already voted in this category!`;
+            } else {
+                document.getElementById('subtitle').textContent = `Choose your favorite ${currentCategory.slice(0, -1)}!`;
+            }
+            
+            category.items.forEach((item, index) => {
+                const card = document.createElement('div');
+                const isSelected = category.voted === index;
+                
+                let cardClasses = 'bg-white rounded-2xl overflow-hidden shadow-xl transition-all duration-300 animate__animated animate__fadeInUp';
+                
+                if (hasVoted) {
+                    if (isSelected) {
+                        cardClasses += ' selected-choice';
+                    } else {
+                        cardClasses += ' voted-card';
+                    }
+                } else {
+                    cardClasses += ' cursor-pointer card-hover';
+                }
+                
+                card.className = cardClasses;
+                card.style.animationDelay = `${index * 0.1}s`;
+                card.innerHTML = `
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="${getImageUrl(item.img)}" alt="${item.name}" 
+                             class="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
+                             onerror="this.src='https://cdn.simulationtheory.ai/gasset/?asset=img&prompt=abstract colorful placeholder&w=400&h=300'">
+                        ${isSelected ? '<div class="absolute top-2 right-2 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold"><i class="fas fa-heart mr-1"></i>Your Pick!</div>' : ''}
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-xl font-bold text-gray-800 mb-1">${item.name}</h3>
+                        <p class="text-gray-500 text-sm mb-3">${item.desc}</p>
+                        <div class="flex items-center justify-center">
+                            ${!hasVoted ? `
+                                <button class="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all w-full">
+                                    <i class="fas fa-heart mr-2"></i>Vote
+                                </button>
+                            ` : isSelected ? `
+                                <span class="text-green-600 font-semibold"><i class="fas fa-check-circle mr-2"></i>Selected</span>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                if (!hasVoted) {
+                    card.onclick = () => vote(index);
+                }
+                
+                container.appendChild(card);
+            });
+        }
+
+        function vote(index) {
+            if (data[currentCategory].voted !== null) return;
+            
+            data[currentCategory].voted = index;
+            updateProgress();
+            renderCategories();
+            renderOptions();
+            
+            setTimeout(() => {
+                const nextCategory = getNextUnvotedCategory();
+                if (nextCategory) {
+                    currentCategory = nextCategory;
+                    renderCategories();
+                    renderOptions();
+                } else {
+                    showResultsPage();
+                }
+            }, 800);
+        }
+
+        function showResultsPage() {
+            showingResults = true;
+            document.getElementById('votingSection').classList.add('hidden');
+            document.getElementById('resultsPage').classList.remove('hidden');
+            renderAllResults();
+        }
+
+
+            function renderAllResults() {
+                const container = document.getElementById('allResults');
+                container.innerHTML = '';
+            
+                const colors = [
+                    'from-red-500 to-orange-500',
+                    'from-blue-500 to-cyan-500',
+                    'from-purple-500 to-pink-500',
+                    'from-green-500 to-emerald-500',
+                    'from-yellow-500 to-amber-500',
+                    'from-indigo-500 to-violet-500'
+                ];
+            
+                const colorHex = [
+                    ['#ef4444', '#f97316'],
+                    ['#3b82f6', '#06b6d4'],
+                    ['#a855f7', '#ec4899'],
+                    ['#22c55e', '#10b981'],
+                    ['#eab308', '#f59e0b'],
+                    ['#6366f1', '#8b5cf6']
+                ];
+            
+                categoryOrder.forEach((catKey, catIndex) => {
+                    const category = data[catKey];
+                    const votedItem = category.voted !== null ? category.items[category.voted] : null;
+                
+                    const section = document.createElement('div');
+                    section.className = 'bg-white/5 rounded-xl p-5 animate__animated animate__fadeInUp';
+                    section.style.animationDelay = `${catIndex * 0.1}s`;
+                
+                    section.innerHTML = `
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold text-white flex items-center gap-3">
+                                <i class="fas ${category.icon} text-2xl"></i>
+                                ${catKey.charAt(0).toUpperCase() + catKey.slice(1)}
+                            </h3>
+                            ${votedItem ? `
+                                <span class="bg-gradient-to-r ${colors[catIndex]} text-white px-4 py-2 rounded-full font-bold">
+                                    <i class="fas fa-trophy mr-2"></i>${votedItem.name}
+                                </span>
+                            ` : `
+                                <span class="text-gray-400 italic">Not voted</span>
+                            `}
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            ${category.items.map((item, idx) => {
+                                const isWinner = category.voted === idx;
+                                return `
+                                    <div class="relative">
+                                        <div class="h-2 rounded-full ${isWinner ? `bg-gradient-to-r ${colors[catIndex]}` : 'bg-white/20'}"></div>
+                                        <span class="text-xs ${isWinner ? 'text-white font-bold' : 'text-gray-400'} mt-1 block text-center truncate">${item.name}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                
+                    container.appendChild(section);
+                });
+            
+                const votedCount = getVotedCount();
+                if (votedCount === categoryOrder.length) {
+                    const summarySection = document.createElement('div');
+                    summarySection.className = 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border-2 border-yellow-500/50 rounded-xl p-6 mt-6 text-center animate__animated animate__bounceIn';
+                    summarySection.innerHTML = `
+                        <h3 class="text-2xl font-bold text-yellow-400 mb-4">
+                            <i class="fas fa-crown mr-2"></i>Voting Complete!
+                        </h3>
+                        <p class="text-white text-lg">You've voted in all ${categoryOrder.length} categories!</p>
+                        <div class="flex flex-wrap justify-center gap-3 mt-4">
+                            ${categoryOrder.map((catKey, idx) => {
+                                const item = data[catKey].items[data[catKey].voted];
+                                return `<span class="bg-white/20 px-4 py-2 rounded-full text-white"><i class="fas ${data[catKey].icon} mr-2"></i>${item.name}</span>`;
+                            }).join('')}
+                        </div>
+                    `;
+                    container.appendChild(summarySection);
+                
+                    const shareSection = document.createElement('div');
+                    shareSection.className = 'mt-8 animate__animated animate__fadeInUp';
+                    shareSection.innerHTML = `
+                        <h3 class="text-2xl font-bold text-white mb-4 text-center">
+                            <i class="fas fa-share-alt mr-2"></i>Share Your Results
+                        </h3>
+                        <div class="flex justify-center mb-6">
+                            <canvas id="resultsCanvas" class="rounded-xl shadow-2xl max-w-full"></canvas>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button id="downloadBtn" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-full font-semibold hover:shadow-lg transition-all">
+                                <i class="fas fa-download mr-2"></i>Download Image
+                            </button>
+                            <button id="twitterShare" class="bg-[#1DA1F2] text-white px-6 py-3 rounded-full font-semibold hover:shadow-lg transition-all">
+                                <i class="fab fa-twitter mr-2"></i>Share on Twitter
+                            </button>
+                            <button id="facebookShare" class="bg-[#4267B2] text-white px-6 py-3 rounded-full font-semibold hover:shadow-lg transition-all">
+                                <i class="fab fa-facebook mr-2"></i>Share on Facebook
+                            </button>
+                            <button id="copyLink" class="bg-white/20 text-white px-6 py-3 rounded-full font-semibold hover:bg-white/30 transition-all">
+                                <i class="fas fa-link mr-2"></i>Copy Link
+                            </button>
+                        </div>
+                        <p id="copyConfirm" class="text-green-400 text-center mt-3 hidden">Link copied to clipboard!</p>
+                    `;
+                    container.appendChild(shareSection);
+                
+                    setTimeout(() => {
+                        generateShareImage();
+                        setupShareButtons();
+                    }, 100);
+                }
+            }
+
+
+            function generateShareImage() {
+                const canvas = document.getElementById('resultsCanvas');
+                if (!canvas) return;
+            
+                const ctx = canvas.getContext('2d');
+                const width = 600;
+                const height = 700;
+                canvas.width = width;
+                canvas.height = height;
+            
+                const gradient = ctx.createLinearGradient(0, 0, width, height);
+                gradient.addColorStop(0, '#312e81');
+                gradient.addColorStop(0.5, '#581c87');
+                gradient.addColorStop(1, '#831843');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+            
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                const circlePositions = [
+                    {x: 50, y: 100, size: 80},
+                    {x: 500, y: 150, size: 120},
+                    {x: 300, y: 400, size: 100},
+                    {x: 100, y: 500, size: 90},
+                    {x: 450, y: 550, size: 110},
+                    {x: 200, y: 200, size: 70},
+                    {x: 550, y: 350, size: 60},
+                    {x: 80, y: 300, size: 85}
+                ];
+                circlePositions.forEach(circle => {
+                    ctx.beginPath();
+                    ctx.arc(circle.x, circle.y, circle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 36px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⭐ My Favorites ⭐', width / 2, 50);
+            
+                const colorHex = [
+                    ['#ef4444', '#f97316'],
+                    ['#3b82f6', '#06b6d4'],
+                    ['#a855f7', '#ec4899'],
+                    ['#22c55e', '#10b981'],
+                    ['#eab308', '#f59e0b'],
+                    ['#6366f1', '#8b5cf6']
+                ];
+            
+                const icons = ['🍎', '🚗', '🎵', '⚽', '🎬', '🐾'];
+            
+                let yPos = 100;
+                categoryOrder.forEach((catKey, idx) => {
+                    const category = data[catKey];
+                    const votedItem = category.voted !== null ? category.items[category.voted] : null;
+                
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                    ctx.beginPath();
+                    ctx.roundRect(30, yPos - 10, width - 60, 85, 12);
+                    ctx.fill();
+                
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 20px Arial, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${icons[idx]} ${catKey.charAt(0).toUpperCase() + catKey.slice(1)}`, 50, yPos + 25);
+                
+                    if (votedItem) {
+                        const pillGradient = ctx.createLinearGradient(350, yPos + 35, 550, yPos + 35);
+                        pillGradient.addColorStop(0, colorHex[idx][0]);
+                        pillGradient.addColorStop(1, colorHex[idx][1]);
+                        ctx.fillStyle = pillGradient;
+                        ctx.beginPath();
+                        ctx.roundRect(350, yPos + 35, 200, 32, 16);
+                        ctx.fill();
+                    
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 16px Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(`🏆 ${votedItem.name}`, 450, yPos + 57);
+                    }
+                
+                    yPos += 95;
+                });
+            
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
+                ctx.beginPath();
+                ctx.roundRect(30, yPos, width - 60, 60, 12);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 18px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('👑 All Categories Voted! 👑', width / 2, yPos + 38);
+            
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.font = '14px Arial, sans-serif';
+                ctx.fillText('Created with Pick Your Favorite', width / 2, height - 20);
+            }
+
+            function setupShareButtons() {
+                const downloadBtn = document.getElementById('downloadBtn');
+                const twitterShare = document.getElementById('twitterShare');
+                const facebookShare = document.getElementById('facebookShare');
+                const copyLink = document.getElementById('copyLink');
+                const copyConfirm = document.getElementById('copyConfirm');
+            
+                if (downloadBtn) {
+                    downloadBtn.onclick = (e) => {
+                        e.preventDefault();
+                        const canvas = document.getElementById('resultsCanvas');
+                        if (!canvas) return;
+                        
+                        generateShareImage();
+                        
+                        setTimeout(() => {
+                            try {
+                                const dataUrl = canvas.toDataURL('image/png');
+                                const link = document.createElement('a');
+                                link.href = dataUrl;
+                                link.download = 'my-favorites.png';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                            } catch (err) {
+                                console.error('Download failed:', err);
+                                alert('Unable to download. Please try right-clicking the image and saving it.');
+                            }
+                        }, 100);
+                    };
+                }
+            
+                const shareText = 'Check out my favorites! ' + categoryOrder.map(cat => {
+                    const item = data[cat].items[data[cat].voted];
+                    return item ? item.name : '';
+                }).filter(Boolean).join(', ');
+            
+                const shareUrl = window.location.href;
+            
+                if (twitterShare) {
+                    twitterShare.onclick = () => {
+                        const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+                        window.open(url, '_blank', 'width=600,height=400');
+                    };
+                }
+            
+                if (facebookShare) {
+                    facebookShare.onclick = () => {
+                        const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareText)}`;
+                        window.open(url, '_blank', 'width=600,height=400');
+                    };
+                }
+            
+                if (copyLink) {
+                    copyLink.onclick = () => {
+                        navigator.clipboard.writeText(shareUrl + '\n\n' + shareText).then(() => {
+                            copyConfirm.classList.remove('hidden');
+                            setTimeout(() => {
+                                copyConfirm.classList.add('hidden');
+                            }, 3000);
+                        });
+                    };
+                }
+            }
+        
+
+            function resetAll() {
+                categoryOrder.forEach(cat => {
+                    data[cat].voted = null;
+                });
+                currentCategory = 'fruits';
+                showingResults = false;
+                document.getElementById('resultsPage').classList.add('hidden');
+                document.getElementById('votingSection').classList.remove('hidden');
+                document.getElementById('resultsBtn').classList.add('hidden');
+                updateProgress();
+                renderCategories();
+                renderOptions();
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('resultsBtn').onclick = showResultsPage;
+                document.getElementById('backToVoting').onclick = () => {
+                    showingResults = false;
+                    document.getElementById('resultsPage').classList.add('hidden');
+                    document.getElementById('votingSection').classList.remove('hidden');
+                    renderCategories();
+                };
+                document.getElementById('resetAll').onclick = resetAll;
+            
+                updateProgress();
+                renderCategories();
+                renderOptions();
+            });
+        </script>
+        
+</body>
+</html>
+        
